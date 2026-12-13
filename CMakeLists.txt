@@ -13,9 +13,10 @@ set(MOD_AUTHOR "rahafburghli-wq" CACHE STRING "Mod author")
 set(MOD_VERSION "0.1.0" CACHE STRING "Mod version")
 set(MOD_LIBRARY_NAME "arke_optimized" CACHE STRING "Native library name")
 set(MOD_ICON "" CACHE STRING "Optional icon path")
-set(MOD_MINECRAFT_VERSIONS "[\"1.26.*\"]" CACHE STRING "Supported Minecraft versions as JSON")
+set(MOD_MINECRAFT_VERSIONS "[\\"1.26.*\\"]" CACHE STRING "Supported Minecraft versions as JSON")
 
 include(FetchContent)
+
 FetchContent_Declare(
     preloader_android
     GIT_REPOSITORY https://github.com/LiteLDev/preloader-android.git
@@ -27,7 +28,26 @@ FetchContent_Declare(
     GIT_REPOSITORY https://github.com/nlohmann/json.git
     GIT_TAG v3.11.3
 )
-FetchContent_MakeAvailable(preloader_android nlohmann_json)
+FetchContent_Declare(
+    boost_pfr
+    GIT_REPOSITORY https://github.com/boostorg/pfr.git
+    GIT_TAG boost-1.88.0
+)
+FetchContent_Declare(
+    magic_enum
+    GIT_REPOSITORY https://github.com/Neargye/magic_enum.git
+    GIT_TAG v0.9.7
+)
+FetchContent_Declare(
+    fmt
+    GIT_REPOSITORY https://github.com/fmtlib/fmt.git
+    GIT_TAG 11.2.0
+)
+set(FMT_DOC OFF CACHE BOOL "Disable fmt docs" FORCE)
+set(FMT_TEST OFF CACHE BOOL "Disable fmt tests" FORCE)
+set(FMT_INSTALL OFF CACHE BOOL "Disable fmt install rules" FORCE)
+
+FetchContent_MakeAvailable(preloader_android nlohmann_json boost_pfr magic_enum fmt)
 FetchContent_GetProperties(preloader_android)
 set(LEVI_PRELOADER_INCLUDE_DIR "${preloader_android_SOURCE_DIR}/include")
 
@@ -46,17 +66,50 @@ if(NOT EXISTS "${LEVI_PACKAGE_CONFIG_DIR}/config.json" OR NOT EXISTS "${LEVI_PAC
     message(FATAL_ERROR "Config directory must contain config.json and config.schema.json.")
 endif()
 
+option(LEVI_LINK_PRELOADER
+       "Build and link the Preloader target instead of leaving SDK symbols for runtime lookup"
+       ON)
+if(LEVI_LINK_PRELOADER AND NOT TARGET preloader)
+    add_subdirectory("${preloader_android_SOURCE_DIR}" "${CMAKE_BINARY_DIR}/_preloader_android")
+endif()
+
 add_library(${MOD_LIBRARY_NAME} SHARED
     src/main.cpp
     src/mod/ArkeOptimizedMod.cpp
 )
-target_include_directories(${MOD_LIBRARY_NAME} PRIVATE src "${LEVI_PRELOADER_INCLUDE_DIR}")
-target_link_libraries(${MOD_LIBRARY_NAME} PRIVATE preloader nlohmann_json::nlohmann_json log dl)
-target_compile_options(${MOD_LIBRARY_NAME} PRIVATE -Wall -Wextra -Wpedantic -fvisibility=hidden -fvisibility-inlines-hidden)
+target_include_directories(${MOD_LIBRARY_NAME} PRIVATE
+    src
+    "${LEVI_PRELOADER_INCLUDE_DIR}"
+)
+target_link_libraries(${MOD_LIBRARY_NAME} PRIVATE
+    nlohmann_json::nlohmann_json
+    Boost::pfr
+    magic_enum::magic_enum
+    fmt::fmt
+    log
+    dl
+)
+if(TARGET preloader)
+    target_link_libraries(${MOD_LIBRARY_NAME} PRIVATE preloader)
+else()
+    target_link_options(${MOD_LIBRARY_NAME} PRIVATE "-Wl,--unresolved-symbols=ignore-all")
+endif()
+
+target_compile_options(${MOD_LIBRARY_NAME} PRIVATE
+    -Wall
+    -Wextra
+    -Wpedantic
+    -fvisibility=hidden
+    -fvisibility-inlines-hidden
+)
 target_link_options(${MOD_LIBRARY_NAME} PRIVATE "-Wl,-z,max-page-size=16384")
 set_target_properties(${MOD_LIBRARY_NAME} PROPERTIES OUTPUT_NAME "${MOD_LIBRARY_NAME}")
 
-configure_file("${CMAKE_CURRENT_SOURCE_DIR}/manifest.json.in" "${CMAKE_CURRENT_BINARY_DIR}/manifest.json" @ONLY)
+configure_file(
+    "${CMAKE_CURRENT_SOURCE_DIR}/manifest.json.in"
+    "${CMAKE_CURRENT_BINARY_DIR}/manifest.json"
+    @ONLY
+)
 
 set(LEVI_PACKAGE_ROOT "${CMAKE_CURRENT_BINARY_DIR}/package")
 set(LEVI_PACKAGE_MOD_DIR "${LEVI_PACKAGE_ROOT}/${MOD_ID}")
