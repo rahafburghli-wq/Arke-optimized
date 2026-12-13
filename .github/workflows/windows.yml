@@ -1,0 +1,61 @@
+name: Windows x64
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up xmake
+        uses: xmake-io/github-action-setup-xmake@v1
+
+      - name: Cache xmake packages
+        uses: actions/cache@v6
+        with:
+          path: ~/AppData/Local/.xmake
+          key: xmake-arke-optimized-windows
+          restore-keys: |
+            xmake-arke-optimized-windows-
+
+      - name: Set up LLVM
+        uses: ZhongRuoyu/setup-llvm@v0
+        with:
+          llvm-version: 22
+
+      - name: Update package repositories
+        run: xmake repo -u
+
+      - name: Configure LeviLamina client build
+        run: xmake f -a x64 -m release -p windows --target_type=client -y
+
+      - name: Compile
+        run: xmake -v -y
+
+      - name: Assemble LeviLauncher package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          if (!(Test-Path "bin/arke-optimized")) {
+            throw "Expected modpacker output folder bin/arke-optimized was not created."
+          }
+          New-Item -ItemType Directory -Force -Path "package/arke-optimized" | Out-Null
+          Copy-Item -Recurse -Force "bin/arke-optimized/*" "package/arke-optimized/"
+          Copy-Item -Force "lip.toml" "package/lip.toml"
+          Copy-Item -Force "README.md" "package/README.md"
+          Compress-Archive -Path "package/*" -DestinationPath "arke-optimized-client-windows-x64.zip" -Force
+
+      - name: Upload Windows package
+        uses: actions/upload-artifact@v7
+        with:
+          name: arke-optimized-windows-x64
+          path: arke-optimized-client-windows-x64.zip

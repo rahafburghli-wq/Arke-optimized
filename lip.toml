@@ -1,0 +1,21 @@
+format = 4
+id = "github.com/rahafburghli-wq/Arke-optimized"
+version = "0.1.0"
+
+[info]
+name = "Arke Optimized"
+description = "Experimental DXGI frame-pacing governor for Arke on Windows"
+tags = ["performance", "visual"]
+
+[[variants.""]]
+side = "client"
+platform = "win-x64"
+
+[variants."".deps]
+"github.com/LiteLDev/LeviLamina" = ">26.60.8 <26.61.0"
+"github.com/LiteLDev/Arke" = "0.2.*"
+
+[[variants."".assets]]
+type = "zip"
+urls = ["https://{{id}}/releases/download/v{{version}}/arke-optimized-client-windows-x64.zip"]
+place = [{ src = "arke-optimized/", dest = "mods/arke-optimized/" }]

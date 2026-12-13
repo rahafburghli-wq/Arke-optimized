@@ -1,42 +1,54 @@
 # Arke Optimized
 
-Experimental Android companion mod for Arke on LeviLauncher. This project is being built in the user's Arke-optimized repository.
+Experimental companion mod for Arke. It does not replace Arke, modify its binary, or rewrite shader packs.
 
-## First milestone: Android ARM64
+## Android ARM64
 
-This build is a frame-pacing and thermal-governor companion. It does not replace Arke, modify its binary, or rewrite shader packs.
+The Android native build uses the Preloader SDK and is packaged as a .levipack.
 
-- Limits EGL/Vulkan presentation to a configurable maximum FPS.
+- Hooks EGL and Vulkan presentation entry points when the device exposes interceptable symbols.
+- Paces uncapped presentation to a configurable maximum FPS (default 60).
 - Reads Android thermal-zone files when permissions and the device expose recognizable sensors.
-- Reduces the FPS cap when reported SoC or skin/battery temperatures cross configured thresholds.
+- Reduces the FPS cap when readable SoC or skin/battery temperatures cross configured thresholds.
 - Restores the cap gradually after the readings cool.
-- Logs which presentation hooks were installed and whether thermal sensors were readable.
+
+Android vendors expose different thermal-zone names and permissions. If no recognized sensor is readable, the fixed FPS cap can still work but automatic thermal step-down is unavailable. Vulkan entry-point interception is device/driver dependent.
+
+## Windows x64
+
+The Windows client build uses LeviLamina and is packaged as a LeviLauncher/LIP zip.
+
+- Intercepts DXGI factory/swap-chain creation and hooks IDXGISwapChain::Present.
+- Paces uncapped Present(0) calls to a configurable maximum FPS (default 60).
+- Leaves VSync-controlled Present calls (SyncInterval greater than zero) untouched.
+- Targets Arke 0.2.0 and the LeviLamina 26.60.x client line.
+
+The Windows hook only catches swap chains created after the mod installs its DXGI factory hooks. If the game or Arke creates its swap chain earlier, or uses a different creation path, the log will show no effect. The governor does not read Windows GPU temperature; Windows support is currently a fixed frame-pacing cap rather than a thermal governor.
 
 ## What this can and cannot do
 
-Reducing the presentation rate can reduce GPU work when the game would otherwise render more frames than the selected cap. It may help sustained power draw and heat, at the cost of lower maximum FPS.
+Reducing the presentation rate can reduce repeated GPU work when a game would otherwise render more frames than the selected cap. It can help reduce wasted work and improve frame pacing, at the cost of lower maximum FPS.
 
-This companion cannot make an expensive shader pass cheaper or optimize Arke's shader compiler without supported renderer controls or source-level integration with Arke. It does not change shader math, resolution, texture quality, or shader-pack options.
+This companion cannot make an expensive shader pass cheaper without supported renderer controls or source-level integration with Arke. It does not change shader math, resolution, texture quality, shader-pack options, or Arke's shader compiler. It is not a guaranteed FPS booster and has not yet been validated in-game.
 
-Android vendors expose different thermal-zone names and permissions. If no recognized sensor is readable, the fixed FPS cap still works but automatic thermal step-down is unavailable. Android drivers may also expose Vulkan presentation through device-specific function pointers; if the exported loader symbol cannot be intercepted, the log reports that no Vulkan hook was installed.
+## Configuration
 
-## Defaults
+Android settings live in config/config.json in the .levipack.
 
-- Maximum FPS: 60
-- Minimum FPS at critical thermal load: 30
-- SoC warm / hot / critical: 65 / 70 / 78 °C
-- Surface/battery warm / hot / critical: 40 / 42 / 45 °C
-- Recovery: one 5-FPS step every 20 seconds
-- Sensor polling: every 1.5 seconds
+Windows settings are created in the mod's LeviLamina config folder as config.ini. Defaults:
 
-Settings live in config/config.json in the mod package. The config schema is included for LeviLauncher configuration editing.
+    enabled=true
+    target_fps=60
 
-## Build and compatibility
+Set target_fps from 30 to 240. Set enabled=false to turn the governor off. Restart the game after changing the file.
 
-The Android workflow builds an ARM64 .levipack using the official Preloader SDK. Android native mods use Preloader; they are not LeviLamina mods.
+## Compatibility
 
-Intended target: Android ARM64, LeviLauncher Android, Minecraft Bedrock 1.26.x, Arke 0.2.0.
+- Android: ARM64, LeviLauncher Android, Minecraft Bedrock 1.26.x, Arke 0.2.0.
+- Windows: x64, LeviLauncher with LeviLamina 26.60.x, Arke 0.2.0.
 
-This is an experimental first build, not a verified stable release. Test it in an isolated LeviLauncher instance first. If anything crashes or rendering behaves incorrectly, disable Arke Optimized and launch with Arke alone.
+LeviLamina is not the Android loader. Android uses Preloader; Windows uses LeviLamina. See the LeviMC mod development guide at https://levimc.org/tutorials/develop/first-mod/.
 
-A separate Windows build uses LeviLamina and will need its own renderer integration; it is not included in this Android-first milestone.
+## Testing
+
+Use a clean, isolated instance. Test Arke alone first, then enable Arke Optimized. Compare the same scene and shader pack with the same graphics settings. Disable the companion immediately if the game crashes, rendering glitches, or frame pacing becomes worse.
