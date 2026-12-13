@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Arke Optimized settings",
+  "type": "object",
+  "properties": {
+    "enabled": { "type": "boolean", "title": "Enable optimizer" },
+    "max_fps": { "type": "integer", "minimum": 30, "maximum": 120, "title": "Maximum FPS" },
+    "min_fps": { "type": "integer", "minimum": 20, "maximum": 60, "title": "Minimum FPS under heat" },
+    "thermal_governor": { "type": "boolean", "title": "Automatic thermal governor" },
+    "soc_warm_c": { "type": "integer", "minimum": 45, "maximum": 95, "title": "SoC warm threshold (°C)" },
+    "soc_hot_c": { "type": "integer", "minimum": 50, "maximum": 100, "title": "SoC hot threshold (°C)" },
+    "soc_critical_c": { "type": "integer", "minimum": 55, "maximum": 110, "title": "SoC critical threshold (°C)" },
+    "surface_warm_c": { "type": "integer", "minimum": 30, "maximum": 55, "title": "Surface warm threshold (°C)" },
+    "surface_hot_c": { "type": "integer", "minimum": 32, "maximum": 60, "title": "Surface hot threshold (°C)" },
+    "surface_critical_c": { "type": "integer", "minimum": 34, "maximum": 65, "title": "Surface critical threshold (°C)" },
+    "recovery_seconds": { "type": "integer", "minimum": 5, "maximum": 180, "title": "Cooldown recovery interval (seconds)" },
+    "sample_interval_ms": { "type": "integer", "minimum": 500, "maximum": 10000, "title": "Thermal sensor polling interval (ms)" }
+  },
+  "required": ["enabled", "max_fps", "min_fps", "thermal_governor"]
+}

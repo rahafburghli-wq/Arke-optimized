@@ -1,0 +1,14 @@
+{
+  "enabled": true,
+  "max_fps": 60,
+  "min_fps": 30,
+  "thermal_governor": true,
+  "soc_warm_c": 65,
+  "soc_hot_c": 70,
+  "soc_critical_c": 78,
+  "surface_warm_c": 40,
+  "surface_hot_c": 42,
+  "surface_critical_c": 45,
+  "recovery_seconds": 20,
+  "sample_interval_ms": 1500
+}

@@ -1,0 +1,8 @@
+build*/
+out/
+cmake-build-*/
+.gradle/
+.idea/
+.vscode/
+*.log
+*.tmp
