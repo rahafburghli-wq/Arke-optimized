@@ -42,7 +42,8 @@ using CreateSwapChainForHwndFn = HRESULT(STDMETHODCALLTYPE*)(
 using PresentFn = HRESULT(STDMETHODCALLTYPE*)(IDXGISwapChain*, UINT, UINT);
 
 constexpr size_t kFactoryCreateSwapChainSlot = 10;
-constexpr size_t kFactory2CreateSwapChainForHwndSlot = 15;
+// IDXGIFactory2::CreateSwapChainForHwnd is vtable slot 13 (IUnknown=0..2, IDXGIObject=3..6, IDXGIFactory=7..11, IDXGIFactory1=12).
+constexpr size_t kFactory2CreateSwapChainForHwndSlot = 13;
 constexpr size_t kSwapChainPresentSlot = 8;
 
 std::atomic<bool> gPacingEnabled{false};
